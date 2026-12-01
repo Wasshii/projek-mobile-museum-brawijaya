@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "935165565505",
+    "project_id": "museum-brawijaya-a3ddf",
+    "storage_bucket": "museum-brawijaya-a3ddf.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:935165565505:android:782d1fbd98df26f5d484c0",
+        "android_client_info": {
+          "package_name": "com.example.museum_brawijaya"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCxZ7VzAhL1KO3neUkNtjNLMxdz9JeJ8wU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -31,6 +31,12 @@ class ForgotPasswordViewModel extends Notifier<ForgotPasswordState> {
         return 'link_code_expired';
       case 'reset_expired':
         return 'forgot_reset_expired';
+      case 'password_same':
+        return 'pw_same'; // password baru harus berbeda dari yang lama (tanpa pesan berhasil)
+      case 'email_unavailable':
+        return 'mail_unavailable';
+      case 'rate_limited':
+        return 'mail_rate_limited';
     }
     return 'error_generic';
   }

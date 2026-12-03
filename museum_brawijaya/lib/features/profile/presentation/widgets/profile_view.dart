@@ -10,14 +10,14 @@ const Color _red = Color(0xFFFF0000);
 
 /// Isi tab Profil di dashboard (tanpa tombol kembali; latar abu-abu diatur oleh dashboard).
 ///
-/// Yang bisa diketuk: baris akun (daftar akun), Log Out, Hapus Akun, dan Info Email dan Nomor Telepon, dan Ganti Bahasa.
+/// Yang bisa diketuk: Log Out, Hapus Akun, Detail Data Akun, dan Ganti Bahasa. Baris nama akun hanya
+/// menampilkan nama + email (tanpa panah, tidak bisa untuk ganti akun).
 /// Saklar Verifikasi Dua Langkah juga aktif. Kata Sandi sengaja belum punya aksi (tampilan saja).
-/// Peringatan kuning + titik merah muncul selama akun belum aman (belum ada email + nomor HP tertaut,
-/// atau Verifikasi Dua Langkah masih mati).
+/// Peringatan kuning mengikuti status Verifikasi Dua Langkah: hilang saat dihidupkan, muncul lagi saat dimatikan
+/// (langsung, karena membaca akun aktif).
 class ProfileView extends ConsumerWidget {
   const ProfileView({
     super.key,
-    required this.onAccounts,
     required this.onSecurity,
     required this.onLanguage,
     required this.onTwoStep,
@@ -25,10 +25,7 @@ class ProfileView extends ConsumerWidget {
     required this.onDelete,
   });
 
-  /// Panah di baris nama akun: buka pop up daftar akun.
-  final VoidCallback onAccounts;
-
-  /// Baris "Info Email dan Nomor Telepon": buka halaman Keamanan.
+  /// Baris "Detail Data Akun": buka halaman Keamanan (email penautan + Ganti Penautan).
   final VoidCallback onSecurity;
 
   /// Baris "Ganti Bahasa": buka pop up pilihan bahasa.
@@ -43,9 +40,7 @@ class ProfileView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final lc = ref.watch(languageProvider);
     final user = ref.watch(authViewModelProvider);
-    // Daftar lewat email -> tampil email; daftar lewat nomor telepon -> tampil nomor telepon.
-    final contact = user?.email ?? user?.phone ?? '';
-    final linked = user?.email != null && user?.phone != null;
+    final contact = user?.email ?? '';
     final twoStep = user?.twoStep ?? false;
 
     return SingleChildScrollView(
@@ -55,14 +50,14 @@ class ProfileView extends ConsumerWidget {
         children: [
           Center(child: Text(lc.t('prof_title'), style: AppTextStyles.dash(size: 24, weight: FontWeight.w800))),
           const SizedBox(height: 22),
-          if (!linked || !twoStep) ...[
+          if (!twoStep) ...[
             _SecurityBanner(text: lc.t('prof_banner')),
             const SizedBox(height: 22),
           ],
 
           _Section(lc.t('prof_account')),
           _Card(children: [
-            _Row(icon: Icons.person_outline_rounded, title: user?.name ?? '', subtitle: contact, onTap: onAccounts),
+            _Row(icon: Icons.person_outline_rounded, title: user?.name ?? '', subtitle: contact, showChevron: false),
             _Row(icon: Icons.logout_rounded, title: lc.t('prof_logout'), onTap: onLogout),
             _Row(icon: Icons.delete_outline_rounded, title: lc.t('prof_delete'), color: _red, onTap: onDelete),
           ]),
@@ -70,7 +65,7 @@ class ProfileView extends ConsumerWidget {
           const SizedBox(height: 22),
           _Section(lc.t('prof_security')),
           _Card(children: [
-            _Row(icon: Icons.inbox_outlined, title: lc.t('prof_contact_info'), showDot: !linked, onTap: onSecurity),
+            _Row(icon: Icons.inbox_outlined, title: lc.t('prof_contact_info'), onTap: onSecurity),
             _Row(icon: Icons.key_outlined, title: lc.t('prof_password')),
             _Row(
               icon: Icons.shield_outlined,
@@ -128,7 +123,7 @@ class _Card extends StatelessWidget {
 
 /// Satu baris: ikon, judul (+ keterangan kecil), panah. [onTap] null = tidak bisa diketuk.
 class _Row extends StatelessWidget {
-  const _Row({required this.icon, required this.title, this.subtitle, this.color = Colors.black, this.onTap, this.showDot = false, this.trailing});
+  const _Row({required this.icon, required this.title, this.subtitle, this.color = Colors.black, this.onTap, this.showDot = false, this.trailing, this.showChevron = true});
   final IconData icon;
   final String title;
   final String? subtitle;
@@ -140,6 +135,9 @@ class _Row extends StatelessWidget {
 
   /// Pengganti panah di kanan (mis. saklar).
   final Widget? trailing;
+
+  /// false = tanpa panah (mis. baris nama akun).
+  final bool showChevron;
 
   @override
   Widget build(BuildContext context) {
@@ -173,7 +171,7 @@ class _Row extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          trailing ?? const Icon(Icons.chevron_right_rounded, size: 28, color: Colors.black),
+          trailing ?? (showChevron ? const Icon(Icons.chevron_right_rounded, size: 28, color: Colors.black) : const SizedBox(width: 28)),
         ],
       ),
     );
@@ -235,6 +233,3 @@ class _Switch extends StatelessWidget {
     );
   }
 }
-
-
-

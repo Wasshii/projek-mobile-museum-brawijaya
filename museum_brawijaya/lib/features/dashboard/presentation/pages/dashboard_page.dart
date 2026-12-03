@@ -20,12 +20,10 @@ import 'package:museum_brawijaya/features/access/presentation/widgets/access_exp
 import 'package:museum_brawijaya/features/auth/domain/entities/app_user.dart';
 import 'package:museum_brawijaya/features/auth/presentation/controllers/auth_view_model.dart';
 import 'package:museum_brawijaya/features/dashboard/presentation/widgets/delete_account_dialog.dart';
+import 'package:museum_brawijaya/features/dashboard/presentation/widgets/exit_dialog.dart';
 import 'package:museum_brawijaya/core/widgets/top_toast_overlay.dart';
-import 'package:museum_brawijaya/features/profile/presentation/controllers/contact_link_view_model.dart';
 import 'package:museum_brawijaya/features/profile/presentation/controllers/security_view_model.dart';
 import 'package:museum_brawijaya/features/ticket/presentation/controllers/ticket_activity_view_model.dart';
-import 'package:museum_brawijaya/features/profile/presentation/widgets/account_sheet.dart';
-import 'package:museum_brawijaya/features/profile/presentation/widgets/security_view.dart';
 import 'package:museum_brawijaya/features/profile/presentation/widgets/profile_view.dart';
 import 'package:museum_brawijaya/features/push/presentation/controllers/pending_route.dart';
 import 'package:museum_brawijaya/features/dashboard/presentation/widgets/info_dialog.dart';
@@ -45,15 +43,24 @@ class _Feature {
 
 // Urutan kartu: Orders -> View History -> Feedback -> Floor Plan
 const List<_Feature> _features = [
-  _Feature('feat_orders', 'feat_orders_desc', Icons.confirmation_number, Color(0xFFC80000), Colors.white),
-  _Feature('feat_history', 'feat_history_desc', Icons.menu_book_outlined, Color(0xFFF4FF00), Colors.black),
-  _Feature('feat_feedback', 'feat_feedback_desc', Icons.chat_bubble_outline_rounded, Colors.black, Colors.white),
-  _Feature('feat_floor', 'feat_floor_desc', Icons.map_outlined, Color(0xFF2BB500), Colors.white),
+  _Feature('feat_orders', 'feat_orders_desc', Icons.confirmation_number,
+      Color(0xFFC80000), Colors.white),
+  _Feature('feat_history', 'feat_history_desc', Icons.menu_book_outlined,
+      Color(0xFFF4FF00), Colors.black),
+  _Feature('feat_feedback', 'feat_feedback_desc',
+      Icons.chat_bubble_outline_rounded, Colors.black, Colors.white),
+  _Feature('feat_floor', 'feat_floor_desc', Icons.map_outlined,
+      Color(0xFF2BB500), Colors.white),
 ];
 
 class DashboardPage extends ConsumerStatefulWidget {
-  const DashboardPage({super.key, this.showInfo = false, this.showPasswordNotice = false, this.initialTab = 0});
-  final bool showInfo; // true = tampilkan pop up Informasi (setelah daftar akun)
+  const DashboardPage(
+      {super.key,
+      this.showInfo = false,
+      this.showPasswordNotice = false,
+      this.initialTab = 0});
+  final bool
+      showInfo; // true = tampilkan pop up Informasi (setelah daftar akun)
 
   /// true = tampilkan pop up "Password Berhasil Di Rubah" (setelah lupa password).
   final bool showPasswordNotice;
@@ -62,7 +69,8 @@ class DashboardPage extends ConsumerStatefulWidget {
   ConsumerState<DashboardPage> createState() => _DashboardPageState();
 }
 
-class _DashboardPageState extends ConsumerState<DashboardPage> with SingleTickerProviderStateMixin {
+class _DashboardPageState extends ConsumerState<DashboardPage>
+    with SingleTickerProviderStateMixin {
   final ValueNotifier<int> _index = ValueNotifier(0); // kartu yang sedang aktif
   PageController? _pc;
   double _fraction = 0;
@@ -80,19 +88,23 @@ class _DashboardPageState extends ConsumerState<DashboardPage> with SingleTicker
     statusBarBrightness: Brightness.light, // iOS
   );
 
-  late final AnimationController _menu =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 380), reverseDuration: const Duration(milliseconds: 280))
-        ..addStatusListener((_) => setState(() {}));
+  late final AnimationController _menu = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 380),
+      reverseDuration: const Duration(milliseconds: 280))
+    ..addStatusListener((_) => setState(() {}));
 
   static double _cardSize(double w) => (w * 0.689).clamp(220.0, 340.0);
 
   bool _toastOn = false;
-  bool _securityOpen = false; // true = tab Profil menampilkan halaman Keamanan (Info Email dan Nomor Telepon)
-  bool _leaving = false; // true = pop up "Log Out" sedang berjalan (ketukan lain diabaikan)
+  bool _leaving =
+      false; // true = pop up "Log Out" sedang berjalan (ketukan lain diabaikan)
   Timer? _toastTimer;
 
-  String _name = ''; // nama akun aktif (tetap tampil saat Log Out; berubah saat ganti akun)
-  AccessViewModel get _access => ref.read(accessViewModelProvider.notifier); // status kode akses
+  String _name =
+      ''; // nama akun aktif (tetap tampil saat Log Out; berubah saat ganti akun)
+  AccessViewModel get _access =>
+      ref.read(accessViewModelProvider.notifier); // status kode akses
 
   @override
   void initState() {
@@ -103,13 +115,17 @@ class _DashboardPageState extends ConsumerState<DashboardPage> with SingleTicker
       if (!mounted) return;
       unawaited(ref.read(securityViewModelProvider.notifier).sync());
       if (widget.showPasswordNotice) {
-        unawaited(showBlurNotice(context, ref.read(languageProvider).t('pw_changed'), stay: const Duration(seconds: 2)));
+        unawaited(showBlurNotice(
+            context, ref.read(languageProvider).t('pw_changed'),
+            stay: const Duration(seconds: 2)));
       }
     });
     // Ada yang meminta pop up Kode Akses (mis. kembali dari Detail Tiket sebelum kode dipakai)
-    ref.listenManual(accessViewModelProvider.select((s) => s.gateRequests), (previous, next) => _onGateRequest());
+    ref.listenManual(accessViewModelProvider.select((s) => s.gateRequests),
+        (previous, next) => _onGateRequest());
     // Kode akses habis saat aplikasi dipakai: pemantau sudah membawa pengguna ke sini, lalu pop up ini muncul
-    ref.listenManual(accessViewModelProvider.select((s) => s.expiredNotices), (previous, next) {
+    ref.listenManual(accessViewModelProvider.select((s) => s.expiredNotices),
+        (previous, next) {
       if (next > (previous ?? 0)) _onAccessExpired();
     });
     // Aplikasi dibuka lewat notifikasi (mis. balasan ulasan): buka halamannya begitu dashboard tampil
@@ -161,7 +177,8 @@ class _DashboardPageState extends ConsumerState<DashboardPage> with SingleTicker
     final f = (_cardSize(w) + w * 0.04) / w; // lebar kartu + jarak antar kartu
     if (_pc == null || (f - _fraction).abs() > 0.001) {
       _fraction = f;
-      _pc = PageController(viewportFraction: f, initialPage: _index.value)..addListener(_onScroll);
+      _pc = PageController(viewportFraction: f, initialPage: _index.value)
+        ..addListener(_onScroll);
     }
   }
 
@@ -174,7 +191,9 @@ class _DashboardPageState extends ConsumerState<DashboardPage> with SingleTicker
 
   void _go(int delta) {
     final n = (_index.value + delta).clamp(0, _features.length - 1);
-    _pc!.animateToPage(n, duration: const Duration(milliseconds: 380), curve: Curves.easeOutCubic);
+    _pc!.animateToPage(n,
+        duration: const Duration(milliseconds: 380),
+        curve: Curves.easeOutCubic);
   }
 
   void _openFeature(int i) {
@@ -198,7 +217,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> with SingleTicker
 
   /// Menu samping "Koleksi": daftar benda yang disimpan dari Lihat Histori (tetap butuh kode akses)
   void _openCollection() {
-    _menu.reverse(); // tutup menu dulu
+    _menu.value = 0; // tutup menu seketika (berpindah menu tanpa animasi)
     if (!_access.isUnlocked) {
       _showGate();
       return;
@@ -214,13 +233,13 @@ class _DashboardPageState extends ConsumerState<DashboardPage> with SingleTicker
 
   /// Menu samping "Ticket History": tidak butuh kode akses (pengguna harus bisa melihat tiketnya).
   void _openTicketHistory() {
-    _menu.reverse(); // tutup menu dulu
+    _menu.value = 0; // tutup menu seketika (berpindah menu tanpa animasi)
     context.go(AppRoutes.ticketHistory);
   }
 
   /// Menu samping "Ulasan": tidak butuh kode akses (pengguna harus bisa membaca balasan admin).
   void _openReviews() {
-    _menu.reverse(); // tutup menu dulu
+    _menu.value = 0; // tutup menu seketika (berpindah menu tanpa animasi)
     context.go(AppRoutes.reviews);
   }
 
@@ -229,13 +248,19 @@ class _DashboardPageState extends ConsumerState<DashboardPage> with SingleTicker
   /// "Akun Telah Dihapus" turun dari atas.
   Future<void> _deleteAccount() async {
     if (_leaving) return;
-    if (_menu.status != AnimationStatus.dismissed) _menu.reverse(); // tutup menu dulu (bila terbuka)
+    if (_menu.status != AnimationStatus.dismissed) {
+      _menu.reverse(); // tutup menu dulu (bila terbuka)
+    } // tutup menu dulu (bila terbuka)
     final deleted = await showDeleteAccountDialog(context);
     if (!deleted || !mounted) return;
     final userId = ref.read(authViewModelProvider.notifier).userId;
-    unawaited(_access.forget(userId)); // catatan kode akses akun yang dihapus ikut dibuang
-    ref.read(authViewModelProvider.notifier).logout(); // hanya akun ini yang dibuang dari HP
-    context.go(AppRoutes.onboardingChooser, extra: AppRoutes.accountDeletedNotice);
+    unawaited(_access
+        .forget(userId)); // catatan kode akses akun yang dihapus ikut dibuang
+    ref
+        .read(authViewModelProvider.notifier)
+        .logout(); // hanya akun ini yang dibuang dari HP
+    context.go(AppRoutes.onboardingChooser,
+        extra: AppRoutes.accountDeletedNotice);
   }
 
   /// Log Out: pop up "Log Out" turun dari atas, jeda 5 detik, naik lagi, lalu keluar dan
@@ -246,27 +271,19 @@ class _DashboardPageState extends ConsumerState<DashboardPage> with SingleTicker
     if (_menu.status != AnimationStatus.dismissed) _menu.reverse();
     await showTopToast(context, ref.read(languageProvider).t('toast_logout'));
     if (!mounted) return;
-    ref.read(authViewModelProvider.notifier).logout(); // akun aktif dibuang (kode akses ikut tidak berlaku)
+    ref
+        .read(authViewModelProvider.notifier)
+        .logout(); // akun aktif dibuang (kode akses ikut tidak berlaku)
     context.go(AppRoutes.onboardingChooser);
   }
 
-  /// Panah di baris nama akun (tab Profil): daftar akun di HP ini.
-  Future<void> _openAccounts() async {
-    if (_leaving) return;
-    final result = await showAccountSheet(context);
-    if (!mounted) return;
-    if (result == AccountSheetResult.addAccount) {
-      // push (bukan go) supaya tombol kembali membawa pengguna ke Profil lagi
-      context.push(AppRoutes.onboardingChooser, extra: AppRoutes.addAccountFlow);
-    }
-    // AccountSheetResult.switched: pindah tab ke Home + nama baru diurus listener di build().
-  }
-
-  /// Baris merah "Hubungkan ..." di halaman Keamanan -> form 2 langkah (nomor / email, lalu kode).
-  /// Hasilnya (kontak tertaut) langsung terlihat di halaman Keamanan karena akun aktif ikut berubah.
-  Future<void> _linkContact(bool isPhone) async {
-    ref.read(contactLinkViewModelProvider.notifier).start(isPhone: isPhone);
-    await context.push<bool>(AppRoutes.linkContact);
+  /// Menu samping "Keluar": pop up konfirmasi. "Tidak" = pop up ditutup dan pengguna kembali ke menu seperti sebelumnya.
+  /// "Keluar" = aplikasi ditutup; sesi login TETAP tersimpan (bukan Log Out), jadi saat dibuka lagi pengguna masih
+  /// masuk. Status online/offline diurus PresenceTracker. Menutup aplikasi lewat kode hanya didukung Android.
+  Future<void> _confirmExit() async {
+    final exit = await showExitDialog(context);
+    if (!exit || !mounted) return;
+    await SystemNavigator.pop();
   }
 
   @override
@@ -280,14 +297,18 @@ class _DashboardPageState extends ConsumerState<DashboardPage> with SingleTicker
 
   /// Saklar Verifikasi Dua Langkah: hidup / mati, lalu pop up gelap berisi centang selama 2 detik (ketuk = lewati).
   Future<void> _toggleTwoStep(bool enable) async {
-    final err = await ref.read(securityViewModelProvider.notifier).setTwoStep(enable);
+    final err =
+        await ref.read(securityViewModelProvider.notifier).setTwoStep(enable);
     if (!mounted) return;
     final lc = ref.read(languageProvider);
     if (err != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(lc.t(err))));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(lc.t(err))));
       return;
     }
-    unawaited(showBlurNotice(context, lc.t(enable ? 'twostep_on' : 'twostep_off'), stay: const Duration(seconds: 2)));
+    unawaited(showBlurNotice(
+        context, lc.t(enable ? 'twostep_on' : 'twostep_off'),
+        stay: const Duration(seconds: 2)));
   }
 
   /// Pindah tab (Home / Profil / Chat AI). Keyboard ditutup dulu supaya tidak tertinggal di tab lain.
@@ -315,22 +336,19 @@ class _DashboardPageState extends ConsumerState<DashboardPage> with SingleTicker
         setState(() {
           _name = next.name;
           _tab = 0;
-          _securityOpen = false;
         });
         unawaited(ref.read(securityViewModelProvider.notifier).sync());
       }
     });
 
     return PopScope(
-      canPop: !menuOpen && _tab != 2 && !(_tab == 1 && _securityOpen),
+      canPop: !menuOpen && _tab != 2,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
         if (menuOpen) {
           _menu.reverse(); // tombol back sistem menutup menu
         } else if (_tab == 2) {
           setState(() => _tab = 0); // dari Chat AI kembali ke Home
-        } else if (_securityOpen) {
-          setState(() => _securityOpen = false); // dari Keamanan kembali ke Profil
         }
       },
       child: Scaffold(
@@ -342,85 +360,91 @@ class _DashboardPageState extends ConsumerState<DashboardPage> with SingleTicker
         body: AnnotatedRegion<SystemUiOverlayStyle>(
           value: _tab == 2 ? _lightIcons : _darkIcons,
           child: AnimatedContainer(
-          duration: const Duration(milliseconds: 250),
-          // Home putih, Profil abu-abu (#EEEEEE), Chat AI hitam; berganti halus mengikuti tab.
-          color: _tab == 1 ? const Color(0xFFEEEEEE) : (_tab == 2 ? Colors.black : Colors.white),
-          child: Stack(
-            children: [
-              // ---- Chat AI: latar gradien (satu layar penuh, di balik status bar & bar bawah) ----
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: AnimatedOpacity(
-                    opacity: _tab == 2 ? 1 : 0,
-                    duration: const Duration(milliseconds: 250),
-                    child: const RepaintBoundary(child: ChatbotBackground()),
-                  ),
-                ),
-              ),
-              // ---- Chat AI: sapaan + form input (memudar masuk / keluar seperti tab lain) ----
-              Positioned.fill(
-                child: IgnorePointer(
-                  ignoring: _tab != 2,
-                  child: AnimatedOpacity(
-                    opacity: _tab == 2 ? 1 : 0,
-                    duration: const Duration(milliseconds: 250),
-                    child: ChatbotPage(active: _tab == 2),
-                  ),
-                ),
-              ),
-              SafeArea(
-                child: Column(
-                  children: [
-                    Expanded(
-                      // Dua tab ditumpuk agar posisi kartu tetap tersimpan saat pindah tab
-                      child: Stack(
-                        children: [
-                          _fade(_tab == 0, _homeBody(lc)),
-                          _fade(
-                            _tab == 1,
-                            _securityOpen
-                                ? SecurityView(onBack: () => setState(() => _securityOpen = false), onLink: _linkContact)
-                                : ProfileView(
-                                    onAccounts: _openAccounts,
-                                    onSecurity: () => setState(() => _securityOpen = true),
-                                    onLanguage: _openLanguage,
-                                    onTwoStep: _toggleTwoStep,
-                                    onLogout: _logout,
-                                    onDelete: _deleteAccount,
-                                  ),
-                          ),
-                        ],
-                      ),
+            duration: const Duration(milliseconds: 250),
+            // Home putih, Profil abu-abu (#EEEEEE), Chat AI hitam; berganti halus mengikuti tab.
+            color: _tab == 1
+                ? const Color(0xFFEEEEEE)
+                : (_tab == 2 ? Colors.black : Colors.white),
+            child: Stack(
+              children: [
+                // ---- Chat AI: latar gradien (satu layar penuh, di balik status bar & bar bawah) ----
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: AnimatedOpacity(
+                      opacity: _tab == 2 ? 1 : 0,
+                      duration: const Duration(milliseconds: 250),
+                      child: const RepaintBoundary(child: ChatbotBackground()),
                     ),
-                    // Bar bawah SATU untuk semua tab: tidak ikut berpindah, hanya garis penanda yang bergeser.
-                    AppBottomNavSlot(current: _tab, hideWhenKeyboard: _tab == 2, onTap: _selectTab),
-                  ],
+                  ),
                 ),
-              ),
-              // Tombol menu (side bar): SATU tombol untuk Home dan Chat AI, tidak ikut berpindah halaman.
-              // Di tab Profil memudar (sama seperti sebelumnya, Profil memang tanpa tombol menu).
-              Positioned.fill(
-                child: SafeArea(
-                  child: Align(
-                    alignment: Alignment.topRight,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(0, 28, 28, 0),
-                      child: IgnorePointer(
-                        ignoring: _tab == 1,
-                        child: AnimatedOpacity(
-                          opacity: _tab == 1 ? 0 : 1,
-                          duration: const Duration(milliseconds: 250),
-                          child: _MenuButton(onTap: _openMenu, showDot: ref.watch(ticketActivityProvider).showDot),
+                // ---- Chat AI: sapaan + form input (memudar masuk / keluar seperti tab lain) ----
+                Positioned.fill(
+                  child: IgnorePointer(
+                    ignoring: _tab != 2,
+                    child: AnimatedOpacity(
+                      opacity: _tab == 2 ? 1 : 0,
+                      duration: const Duration(milliseconds: 250),
+                      child: ChatbotPage(active: _tab == 2),
+                    ),
+                  ),
+                ),
+                SafeArea(
+                  child: Column(
+                    children: [
+                      Expanded(
+                        // Dua tab ditumpuk agar posisi kartu tetap tersimpan saat pindah tab
+                        child: Stack(
+                          children: [
+                            _fade(_tab == 0, _homeBody(lc)),
+                            _fade(
+                              _tab == 1,
+                              ProfileView(
+                                onSecurity: () => context.go(AppRoutes
+                                    .accountDetail), // Detail Data Akun: halaman baru
+                                onLanguage: _openLanguage,
+                                onTwoStep: _toggleTwoStep,
+                                onLogout: _logout,
+                                onDelete: _deleteAccount,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      // Bar bawah SATU untuk semua tab: tidak ikut berpindah, hanya garis penanda yang bergeser.
+                      AppBottomNavSlot(
+                          current: _tab,
+                          hideWhenKeyboard: _tab == 2,
+                          onTap: _selectTab),
+                    ],
+                  ),
+                ),
+                // Tombol menu (side bar): SATU tombol untuk Home dan Chat AI, tidak ikut berpindah halaman.
+                // Di tab Profil memudar (sama seperti sebelumnya, Profil memang tanpa tombol menu).
+                Positioned.fill(
+                  child: SafeArea(
+                    child: Align(
+                      alignment: Alignment.topRight,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(0, 28, 28, 0),
+                        child: IgnorePointer(
+                          ignoring: _tab == 1,
+                          child: AnimatedOpacity(
+                            opacity: _tab == 1 ? 0 : 1,
+                            duration: const Duration(milliseconds: 250),
+                            child: _MenuButton(
+                                onTap: _openMenu,
+                                showDot:
+                                    ref.watch(ticketActivityProvider).showDot),
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              if (menuOpen) Positioned.fill(child: _menuOverlay(lc)),
-              TopToast(visible: _toastOn, message: lc.t('gate_used')),
-            ],
-          ),
+                if (menuOpen) Positioned.fill(child: _menuOverlay(lc)),
+                TopToast(visible: _toastOn, message: lc.t('gate_used')),
+              ],
+            ),
           ),
         ),
       ),
@@ -430,7 +454,10 @@ class _DashboardPageState extends ConsumerState<DashboardPage> with SingleTicker
   Widget _fade(bool visible, Widget child) => Positioned.fill(
         child: IgnorePointer(
           ignoring: !visible,
-          child: AnimatedOpacity(opacity: visible ? 1 : 0, duration: const Duration(milliseconds: 250), child: child),
+          child: AnimatedOpacity(
+              opacity: visible ? 1 : 0,
+              duration: const Duration(milliseconds: 250),
+              child: child),
         ),
       );
 
@@ -448,10 +475,16 @@ class _DashboardPageState extends ConsumerState<DashboardPage> with SingleTicker
             children: [
               Expanded(
                 child: Text('${lc.t('dash_welcome')}\n$_name',
-                    maxLines: 3, overflow: TextOverflow.ellipsis, style: AppTextStyles.dash(size: 30, weight: FontWeight.w800, height: 1.2)),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.dash(
+                        size: 30, weight: FontWeight.w800, height: 1.2)),
               ),
               const SizedBox(width: 12),
-              const SizedBox(width: 38, height: 38), // ruang tombol menu (tombolnya digambar di lapisan bersama)
+              const SizedBox(
+                  width: 38,
+                  height:
+                      38), // ruang tombol menu (tombolnya digambar di lapisan bersama)
             ],
           ),
         ),
@@ -471,12 +504,18 @@ class _DashboardPageState extends ConsumerState<DashboardPage> with SingleTicker
                       animation: _pc!,
                       builder: (_, __) {
                         var page = _index.value.toDouble();
-                        if (_pc!.hasClients && _pc!.position.haveDimensions) page = _pc!.page ?? page;
+                        if (_pc!.hasClients && _pc!.position.haveDimensions) {
+                          page = _pc!.page ?? page;
+                        }
                         final d = (page - i).abs().clamp(0.0, 1.0);
                         return Center(
                           child: Transform.scale(
-                            scale: 1 - 0.1 * d, // kartu di samping sedikit lebih kecil
-                            child: _FeatureCard(feature: _features[i], size: card, lc: lc), // kartu hanya tampilan, aksi ada di tombol
+                            scale: 1 -
+                                0.1 * d, // kartu di samping sedikit lebih kecil
+                            child: _FeatureCard(
+                                feature: _features[i],
+                                size: card,
+                                lc: lc), // kartu hanya tampilan, aksi ada di tombol
                           ),
                         );
                       },
@@ -501,7 +540,10 @@ class _DashboardPageState extends ConsumerState<DashboardPage> with SingleTicker
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            _Arrow(icon: Icons.chevron_left_rounded, enabled: i > 0, onTap: () => _go(-1)),
+            _Arrow(
+                icon: Icons.chevron_left_rounded,
+                enabled: i > 0,
+                onTap: () => _go(-1)),
             GestureDetector(
               onTap: () => _openFeature(i),
               child: AnimatedSize(
@@ -509,19 +551,25 @@ class _DashboardPageState extends ConsumerState<DashboardPage> with SingleTicker
                 curve: Curves.easeOut,
                 child: Container(
                   constraints: const BoxConstraints(minWidth: 150),
-                  padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 14),
-                  decoration: BoxDecoration(color: _dark, borderRadius: BorderRadius.circular(16)),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 36, vertical: 14),
+                  decoration: BoxDecoration(
+                      color: _dark, borderRadius: BorderRadius.circular(16)),
                   child: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 250),
                     child: Text(lc.t(_features[i].titleKey),
                         key: ValueKey(_features[i].titleKey),
                         textAlign: TextAlign.center,
-                        style: AppTextStyles.dash(size: 20, color: Colors.white)),
+                        style:
+                            AppTextStyles.dash(size: 20, color: Colors.white)),
                   ),
                 ),
               ),
             ),
-            _Arrow(icon: Icons.chevron_right_rounded, enabled: i < _features.length - 1, onTap: () => _go(1)),
+            _Arrow(
+                icon: Icons.chevron_right_rounded,
+                enabled: i < _features.length - 1,
+                onTap: () => _go(1)),
           ],
         ),
       ),
@@ -536,8 +584,11 @@ class _DashboardPageState extends ConsumerState<DashboardPage> with SingleTicker
       ('menu_tickets', false),
       ('menu_collection', false),
       ('menu_reviews', false),
+      ('menu_exit', false),
     ];
-    final showDot = ref.watch(ticketActivityProvider).showDot; // ada aktivitas tiket (beli / batal / belum dibayar)
+    final showDot = ref
+        .watch(ticketActivityProvider)
+        .showDot; // ada aktivitas tiket (beli / batal / belum dibayar)
     return AnimatedBuilder(
       animation: _menu,
       builder: (_, __) {
@@ -554,13 +605,14 @@ class _DashboardPageState extends ConsumerState<DashboardPage> with SingleTicker
               child: Stack(
                 children: [
                   Positioned(
-                    left: 20,
+                    right: 26,
                     top: 24,
                     child: Opacity(
                       opacity: t,
                       child: IconButton(
                         onPressed: _menu.reverse,
-                        icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 32),
+                        icon: const Icon(Icons.arrow_forward_rounded,
+                            color: Colors.white, size: 32),
                       ),
                     ),
                   ),
@@ -571,7 +623,9 @@ class _DashboardPageState extends ConsumerState<DashboardPage> with SingleTicker
                       children: [
                         for (int i = 0; i < items.length; i++)
                           Builder(builder: (_) {
-                            final v = Curves.easeOut.transform(((_menu.value - 0.15 - i * 0.08) / 0.5).clamp(0.0, 1.0));
+                            final v = Curves.easeOut.transform(
+                                ((_menu.value - 0.15 - i * 0.08) / 0.5)
+                                    .clamp(0.0, 1.0));
                             return Opacity(
                               opacity: v,
                               child: Transform.translate(
@@ -579,19 +633,55 @@ class _DashboardPageState extends ConsumerState<DashboardPage> with SingleTicker
                                 child: GestureDetector(
                                   behavior: HitTestBehavior.opaque,
                                   onTap: () {
-                                    if (items[i].$1 == 'menu_tickets') _openTicketHistory();
-                                    if (items[i].$1 == 'menu_collection') _openCollection();
-                                    if (items[i].$1 == 'menu_reviews') _openReviews();
+                                    if (items[i].$1 == 'menu_tickets') {
+                                      _openTicketHistory();
+                                    }
+                                    if (items[i].$1 == 'menu_collection') {
+                                      _openCollection();
+                                    }
+                                    if (items[i].$1 == 'menu_reviews') {
+                                      _openReviews();
+                                    }
+                                    if (items[i].$1 == 'menu_exit') {
+                                      _confirmExit();
+                                    }
                                   },
                                   child: Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 17),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 40, vertical: 17),
                                     child: Stack(
                                       clipBehavior: Clip.none,
                                       children: [
-                                        Text(lc.t(items[i].$1), style: AppTextStyles.dash(size: 20, color: Colors.white)),
+                                        items[i].$1 == 'menu_exit'
+                                            // "Keluar": teks merah di atas pil gelap
+                                            ? Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal: 50,
+                                                        vertical: 14),
+                                                decoration: BoxDecoration(
+                                                    color:
+                                                        const Color(0x66000000),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            26)),
+                                                child: Text(lc.t('menu_exit'),
+                                                    style: AppTextStyles.dash(
+                                                        size: 20,
+                                                        color: const Color(
+                                                            0xFFFF0000))),
+                                              )
+                                            : Text(lc.t(items[i].$1),
+                                                style: AppTextStyles.dash(
+                                                    size: 20,
+                                                    color: Colors.white)),
                                         // Titik merah di kanan "Ticket History" (teks tetap di tengah)
-                                        if (items[i].$1 == 'menu_tickets' && showDot)
-                                          const Positioned(right: -16, top: 0, child: _RedDot()),
+                                        if (items[i].$1 == 'menu_tickets' &&
+                                            showDot)
+                                          const Positioned(
+                                              right: -16,
+                                              top: 0,
+                                              child: _RedDot()),
                                       ],
                                     ),
                                   ),
@@ -620,8 +710,11 @@ class _RedDot extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) =>
-      Container(width: size, height: size, decoration: const BoxDecoration(color: Color(0xFFFF0000), shape: BoxShape.circle));
+  Widget build(BuildContext context) => Container(
+      width: size,
+      height: size,
+      decoration: const BoxDecoration(
+          color: Color(0xFFFF0000), shape: BoxShape.circle));
 }
 
 class _MenuButton extends StatelessWidget {
@@ -633,7 +726,11 @@ class _MenuButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget bar(double w) => Container(width: w, height: 2.5, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(2)));
+    Widget bar(double w) => Container(
+        width: w,
+        height: 2.5,
+        decoration: BoxDecoration(
+            color: Colors.white, borderRadius: BorderRadius.circular(2)));
     return GestureDetector(
       onTap: onTap,
       child: Stack(
@@ -643,14 +740,16 @@ class _MenuButton extends StatelessWidget {
             width: 38,
             height: 38,
             padding: const EdgeInsets.only(right: 9),
-            decoration: BoxDecoration(color: _dark, borderRadius: BorderRadius.circular(11)),
+            decoration: BoxDecoration(
+                color: _dark, borderRadius: BorderRadius.circular(11)),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [bar(19), const SizedBox(height: 5), bar(10)],
             ),
           ),
-          if (showDot) const Positioned(right: -4, top: -4, child: _RedDot(size: 12)),
+          if (showDot)
+            const Positioned(right: -4, top: -4, child: _RedDot(size: 12)),
         ],
       ),
     );
@@ -658,7 +757,8 @@ class _MenuButton extends StatelessWidget {
 }
 
 class _Arrow extends StatelessWidget {
-  const _Arrow({required this.icon, required this.enabled, required this.onTap});
+  const _Arrow(
+      {required this.icon, required this.enabled, required this.onTap});
   final IconData icon;
   final bool enabled;
   final VoidCallback onTap;
@@ -671,14 +771,17 @@ class _Arrow extends StatelessWidget {
       child: AnimatedOpacity(
         opacity: enabled ? 1 : 0.25, // redup di kartu pertama / terakhir
         duration: const Duration(milliseconds: 200),
-        child: Padding(padding: const EdgeInsets.all(8), child: Icon(icon, size: 44, color: Colors.black)),
+        child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Icon(icon, size: 44, color: Colors.black)),
       ),
     );
   }
 }
 
 class _FeatureCard extends StatelessWidget {
-  const _FeatureCard({required this.feature, required this.size, required this.lc});
+  const _FeatureCard(
+      {required this.feature, required this.size, required this.lc});
   final _Feature feature;
   final double size;
   final AppLocalizer lc;
@@ -688,8 +791,10 @@ class _FeatureCard extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      padding: EdgeInsets.fromLTRB(size * 0.15, size * 0.13, size * 0.1, size * 0.2),
-      decoration: BoxDecoration(color: feature.bg, borderRadius: BorderRadius.circular(size * 0.25)),
+      padding:
+          EdgeInsets.fromLTRB(size * 0.15, size * 0.13, size * 0.1, size * 0.2),
+      decoration: BoxDecoration(
+          color: feature.bg, borderRadius: BorderRadius.circular(size * 0.25)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -697,13 +802,12 @@ class _FeatureCard extends StatelessWidget {
           Icon(feature.icon, size: 46, color: feature.fg),
           SizedBox(
             width: size * 0.62,
-            child: Text(lc.t(feature.descKey), style: AppTextStyles.dash(size: 19, color: feature.fg, height: 1.25)),
+            child: Text(lc.t(feature.descKey),
+                style: AppTextStyles.dash(
+                    size: 19, color: feature.fg, height: 1.25)),
           ),
         ],
       ),
     );
   }
 }
-
-
-

@@ -48,6 +48,7 @@ class LoginViewModel extends Notifier<LoginState> {
       return const LoginOutcome.needsCode();
     } on ApiException catch (e) {
       if (e.statusCode == 401) return const LoginOutcome.error('login_invalid');
+      if (e.code == 'email_unavailable') return const LoginOutcome.error('mail_unavailable');
       if (e.statusCode == 0) return const LoginOutcome.error('login_network');
       return const LoginOutcome.error('error_generic');
     } on Exception {

@@ -7,13 +7,14 @@ import 'package:museum_brawijaya/core/l10n/language_provider.dart';
 import 'package:museum_brawijaya/core/router/app_router.dart';
 import 'package:museum_brawijaya/core/theme/app_text_styles.dart';
 import 'package:museum_brawijaya/core/utils/formatters.dart';
+import 'package:museum_brawijaya/core/widgets/nav_icons.dart';
 import 'package:museum_brawijaya/features/ticket/domain/ticket_pricing.dart';
 
 const Color _bg = Color(0xFFEEEEEE);
 const Color _green = Color(0xFFAEC62C);
 
-/// Halaman Orders: pilih jenis tiket (Tiket Guide / Tiket Mandiri). Setiap kartu memuat harga, judul,
-/// keterangan, tombol Order, dan ikon orang di kanan. Harga diambil dari [TicketPricing].
+/// Halaman Orders: "Pilih Jenis Tiket Anda" -> Tiket Mandiri lalu Tiket Guide. Setiap kartu putih memuat lencana harga,
+/// judul, keterangan, ikon orang di kanan, dan tombol Order hitam. Harga dan perhitungan tidak berubah ([TicketPricing]).
 class OrdersPage extends ConsumerWidget {
   const OrdersPage({super.key});
 
@@ -50,16 +51,20 @@ class OrdersPage extends ConsumerWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 38),
-              _TicketCard(
-                price: _price(lc, 'ord_guide_price', TicketPricing.guideExtra),
-                title: lc.t('ord_guide_title'),
-                desc: lc.t('ord_guide_desc'),
-                buttonLabel: lc.t('ord_order'),
-                icons: 2,
-                onOrder: () => context.go(AppRoutes.bookingGuide),
+              const SizedBox(height: 28),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(lc.t('ord_pick_title'), style: AppTextStyles.dash(size: 20, weight: FontWeight.w700)),
               ),
-              const SizedBox(height: 56),
+              const SizedBox(height: 6),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  lc.t('ord_pick_sub'),
+                  style: AppTextStyles.dash(size: 15.5, weight: FontWeight.w500, color: const Color(0xFF8A8A8A), height: 1.25),
+                ),
+              ),
+              const SizedBox(height: 24),
               _TicketCard(
                 price: _price(lc, 'ord_self_price', TicketPricing.selfGuided),
                 title: lc.t('ord_self_title'),
@@ -67,6 +72,15 @@ class OrdersPage extends ConsumerWidget {
                 buttonLabel: lc.t('ord_order'),
                 icons: 1,
                 onOrder: () => context.go(AppRoutes.booking),
+              ),
+              const SizedBox(height: 40),
+              _TicketCard(
+                price: _price(lc, 'ord_guide_price', TicketPricing.guideExtra),
+                title: lc.t('ord_guide_title'),
+                desc: lc.t('ord_guide_desc'),
+                buttonLabel: lc.t('ord_order'),
+                icons: 2,
+                onOrder: () => context.go(AppRoutes.bookingGuide),
               ),
             ],
           ),
@@ -89,15 +103,15 @@ class _TicketCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(12, 14, 12, 22),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(40)),
+      padding: const EdgeInsets.fromLTRB(13, 14, 13, 27),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(30)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // harga
           Container(
             height: 30,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
             alignment: Alignment.center,
             decoration: BoxDecoration(color: _green, borderRadius: BorderRadius.circular(15)),
             child: Text(price, style: AppTextStyles.dash(size: 11, weight: FontWeight.w700, color: Colors.white)),
@@ -112,9 +126,9 @@ class _TicketCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(title, style: AppTextStyles.dash(size: 22, weight: FontWeight.w700)),
-                      const SizedBox(height: 18),
-                      Text(desc, style: AppTextStyles.dash(size: 9, weight: FontWeight.w500, color: const Color(0xFF858585), height: 1.45)),
+                      Text(title, style: AppTextStyles.dash(size: 21, weight: FontWeight.w700)),
+                      const SizedBox(height: 16),
+                      Text(desc, style: AppTextStyles.dash(size: 9.5, weight: FontWeight.w500, color: const Color(0xFF858585), height: 1.45)),
                     ],
                   ),
                 ),
@@ -123,13 +137,13 @@ class _TicketCard extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 8, right: 4),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
-                    children: [for (var i = 0; i < icons; i++) const Icon(Icons.person_outline_rounded, size: 64, color: Colors.black)],
+                    children: [for (var i = 0; i < icons; i++) const NavIcon(kind: NavIconKind.profile, color: Colors.black, size: 56)],
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 40),
           _OrderButton(label: buttonLabel, onTap: onOrder),
         ],
       ),
@@ -160,11 +174,11 @@ class _OrderButtonState extends State<_OrderButton> {
         scale: _down ? 0.97 : 1,
         duration: const Duration(milliseconds: 120),
         child: Container(
-          height: 32,
+          height: 56,
           width: double.infinity,
           alignment: Alignment.center,
-          decoration: BoxDecoration(color: Colors.black, borderRadius: BorderRadius.circular(16)),
-          child: Text(widget.label, style: AppTextStyles.dash(size: 13, weight: FontWeight.w700, color: Colors.white)),
+          decoration: BoxDecoration(color: Colors.black, borderRadius: BorderRadius.circular(28)),
+          child: Text(widget.label, style: AppTextStyles.dash(size: 15, weight: FontWeight.w700, color: Colors.white)),
         ),
       ),
     );

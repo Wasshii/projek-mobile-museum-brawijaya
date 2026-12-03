@@ -38,9 +38,13 @@ import 'package:museum_brawijaya/features/chatbot/domain/repositories/chatbot_re
 import 'package:museum_brawijaya/features/feedback/data/datasources/dummy_feedback_data_source.dart';
 import 'package:museum_brawijaya/features/account/data/datasources/account_data_source.dart';
 import 'package:museum_brawijaya/features/account/data/datasources/contact_link_data_source.dart';
+import 'package:museum_brawijaya/features/account/data/datasources/email_change_data_source.dart';
 import 'package:museum_brawijaya/features/account/data/datasources/remote_contact_link_data_source.dart';
+import 'package:museum_brawijaya/features/account/data/datasources/remote_email_change_data_source.dart';
 import 'package:museum_brawijaya/features/account/data/repositories/contact_link_repository_impl.dart';
+import 'package:museum_brawijaya/features/account/data/repositories/email_change_repository_impl.dart';
 import 'package:museum_brawijaya/features/account/domain/repositories/contact_link_repository.dart';
+import 'package:museum_brawijaya/features/account/domain/repositories/email_change_repository.dart';
 import 'package:museum_brawijaya/features/account/domain/usecases/confirm_contact_link.dart';
 import 'package:museum_brawijaya/features/account/domain/usecases/request_contact_link.dart';
 import 'package:museum_brawijaya/features/push/data/datasources/push_data_source.dart';
@@ -154,6 +158,11 @@ final accountSecurityRepositoryProvider =
     Provider<AccountSecurityRepository>((ref) => AccountSecurityRepositoryImpl(ref.watch(accountDataSourceProvider)));
 final contactLinkRepositoryProvider = Provider<ContactLinkRepository>(
     (ref) => ContactLinkRepositoryImpl(ref.watch(contactLinkDataSourceProvider)));
+
+// Ganti email penautan (kode verifikasi dikirim server lewat Brevo; tidak ada versi dummy).
+final emailChangeDataSourceProvider = Provider<EmailChangeDataSource>((ref) => RemoteEmailChangeDataSource(ref.watch(apiClientProvider)));
+final emailChangeRepositoryProvider =
+    Provider<EmailChangeRepository>((ref) => EmailChangeRepositoryImpl(ref.watch(emailChangeDataSourceProvider)));
 final ticketRepositoryProvider =
     Provider<TicketRepository>((ref) => TicketRepositoryImpl(ref.watch(ticketDataSourceProvider)));
 final accessRepositoryProvider =
@@ -178,6 +187,3 @@ final verifyAccessCodeProvider =
 final createOrderProvider = Provider<CreateOrder>((ref) => CreateOrder(ref.watch(ticketRepositoryProvider)));
 
 // ViewModel (Notifier) berada di features/*/presentation/controllers, masing-masing dengan provider-nya.
-
-
-

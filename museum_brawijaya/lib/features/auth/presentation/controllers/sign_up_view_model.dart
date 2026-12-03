@@ -68,6 +68,8 @@ class SignUpViewModel extends Notifier<SignUpState> {
       state = state.copyWith(isPhone: isPhone, email: email.trim(), phone: result.cleanedPhone);
       return null;
     } on ApiException catch (e) {
+      if (e.code == 'email_unavailable') return 'mail_unavailable'; // Brevo belum bisa mengirim email
+      if (e.code == 'rate_limited') return 'mail_rate_limited';
       return e.statusCode == 0 ? 'login_network' : 'error_generic'; // 0 = server tidak terjangkau
     } on Exception {
       return 'error_generic';

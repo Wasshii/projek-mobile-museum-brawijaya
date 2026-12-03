@@ -19,6 +19,7 @@ class AuthScaffold extends StatelessWidget {
     this.showBack = true,
     this.stepCount = 4,
     this.backgroundColor = Colors.white,
+    this.buttonLoading = false,
   });
 
   final int step; // garis yang aktif (0 sampai stepCount - 1)
@@ -30,6 +31,7 @@ class AuthScaffold extends StatelessWidget {
   final String buttonLabel;
   final VoidCallback onNext;
   final bool showBack; // false = panah kembali disembunyikan
+  final bool buttonLoading; // true = tombol menampilkan animasi memuat dan tidak bisa diketuk
 
   @override
   Widget build(BuildContext context) {
@@ -62,7 +64,7 @@ class AuthScaffold extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
-                BlackButton(label: buttonLabel, onTap: onNext, textStyle: AppTextStyles.body()),
+                BlackButton(label: buttonLabel, onTap: onNext, textStyle: AppTextStyles.body(), loading: buttonLoading),
                 const SizedBox(height: 24),
               ],
             ),

@@ -27,16 +27,24 @@ class CollectionViewModel extends Notifier<BrowseState> {
   Future<void> _load(bool Function() isDisposed) async {
     final repository = ref.read(historyRepositoryProvider);
     final userId = ref.read(currentUserIdProvider);
+    final started = DateTime.now();
     List<HistoryItem> snapshot = const [];
+    bool failed = false;
     try {
       final all = await repository.getItems();
       final saved = await repository.getSavedIds(userId);
       snapshot = all.where((e) => saved.contains(e.id)).toList(); // salinan saat halaman dibuka
     } on Exception {
-      snapshot = const [];
+      failed = true; // gagal terhubung ke server (kondisi nyata, bukan simulasi)
+    }
+    // Peringatan "gagal terhubung" baru muncul setelah animasi berkilau berjalan penuh sebentar. Daftar berisi / kosong
+    // biasa tidak ditunda (tampil begitu data selesai dimuat).
+    if (failed) {
+      final left = refreshMinTime - DateTime.now().difference(started);
+      if (left > Duration.zero) await Future<void>.delayed(left);
     }
     if (isDisposed()) return;
-    state = state.copyWith(source: snapshot, isLoading: false);
+    state = state.copyWith(source: snapshot, isLoading: false, loadFailed: failed);
   }
 
   /// Lama daftar "tertahan" saat tarik ke bawah (animasi memuat + kerangka berkilau).
@@ -61,7 +69,14 @@ class CollectionViewModel extends Notifier<BrowseState> {
     await Future.wait<Object?>([result, Future<void>.delayed(refreshMinTime)]);
     final items = await result;
     if (_disposed) return;
-    state = state.copyWith(source: items ?? state.source, isLoading: false, page: 1, refreshCount: state.refreshCount + 1, isRefreshing: false);
+    state = state.copyWith(
+      source: items ?? state.source,
+      isLoading: false,
+      page: 1,
+      refreshCount: state.refreshCount + 1,
+      isRefreshing: false,
+      loadFailed: items == null,
+    );
   }
 
   void setQuery(String value) => state = state.copyWith(query: value, page: 1);

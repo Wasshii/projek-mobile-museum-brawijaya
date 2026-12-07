@@ -1,10 +1,13 @@
 import 'package:flutter/cupertino.dart' show CupertinoSliverRefreshControl, RefreshIndicatorMode;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 
 import 'package:museum_brawijaya/core/l10n/app_localizer.dart';
+import 'package:museum_brawijaya/core/l10n/revisi_strings.dart';
 import 'package:museum_brawijaya/core/network/api_config.dart';
 import 'package:museum_brawijaya/core/theme/app_text_styles.dart';
 import 'package:museum_brawijaya/core/widgets/pager_bar.dart';
+import 'package:museum_brawijaya/core/widgets/state_message.dart';
 import 'package:museum_brawijaya/features/history/domain/entities/history_item.dart';
 import 'package:museum_brawijaya/features/history/presentation/controllers/browse_state.dart';
 import 'package:museum_brawijaya/features/history/presentation/widgets/history_skeleton.dart';
@@ -12,6 +15,9 @@ import 'package:museum_brawijaya/features/history/presentation/widgets/history_s
 const Color kHistoryBg = Color(0xFFEEEEEE);
 const Color kHistoryGreen = Color(0xFFC8DC5A);
 const Color kHistorySubGrey = Color(0xFF858585);
+
+/// Warna kotak pencarian / tombol kategori di halaman bertema gelap (Koleksi).
+const Color kHistoryDarkField = Color(0xFF1E1E2A);
 
 /// Tag Hero foto benda (daftar -> detail).
 String historyPhotoHeroTag(String id) => 'history-photo-$id';
@@ -54,22 +60,24 @@ class HistorySearchField extends StatelessWidget {
     required this.showClear,
     required this.onChanged,
     required this.onClear,
+    this.dark = false,
   });
   final TextEditingController controller;
   final String hint;
   final bool showClear;
   final ValueChanged<String> onChanged;
   final VoidCallback onClear;
+  final bool dark;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       height: 44,
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)),
+      decoration: BoxDecoration(color: dark ? kHistoryDarkField : Colors.white, borderRadius: BorderRadius.circular(22)),
       child: Row(
         children: [
-          const Icon(Icons.search_rounded, color: Colors.black, size: 24),
+          Icon(Icons.search_rounded, color: dark ? Colors.white : Colors.black, size: 24),
           const SizedBox(width: 14),
           Expanded(
             child: TextField(
@@ -77,8 +85,8 @@ class HistorySearchField extends StatelessWidget {
               onChanged: onChanged,
               onSubmitted: (_) => FocusScope.of(context).unfocus(),
               textInputAction: TextInputAction.search,
-              cursorColor: Colors.black,
-              style: AppTextStyles.dash(size: 13, weight: FontWeight.w500),
+              cursorColor: dark ? Colors.white : Colors.black,
+              style: AppTextStyles.dash(size: 13, weight: FontWeight.w500, color: dark ? Colors.white : Colors.black),
               decoration: InputDecoration(
                 isCollapsed: true,
                 border: InputBorder.none,
@@ -91,7 +99,7 @@ class HistorySearchField extends StatelessWidget {
             GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: onClear,
-              child: const Padding(padding: EdgeInsets.only(left: 8), child: Icon(Icons.close_rounded, size: 18, color: Colors.black)),
+              child: Padding(padding: const EdgeInsets.only(left: 8), child: Icon(Icons.close_rounded, size: 18, color: dark ? Colors.white : Colors.black)),
             ),
         ],
       ),
@@ -133,7 +141,8 @@ class SavedCollectionButton extends StatelessWidget {
 
 /// Tombol kategori (bisa digeser ke samping): terpilih = hijau, lainnya = putih.
 class HistoryCategoryChips extends StatelessWidget {
-  const HistoryCategoryChips({super.key, required this.lc, required this.selected, required this.onSelected});
+  const HistoryCategoryChips({super.key, required this.lc, required this.selected, required this.onSelected, this.dark = false});
+  final bool dark;
   final AppLocalizer lc;
   final HistoryCategory? selected; // null = Semua
   final ValueChanged<HistoryCategory?> onSelected;
@@ -146,8 +155,8 @@ class HistoryCategoryChips extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.only(left: 30, right: 20),
         children: [
-          _Chip(label: lc.t('hist_all'), selected: selected == null, onTap: () => onSelected(null)),
-          for (final c in HistoryCategory.values) _Chip(label: lc.t(c.labelKey), selected: selected == c, onTap: () => onSelected(c)),
+          _Chip(label: lc.t('hist_all'), selected: selected == null, dark: dark, onTap: () => onSelected(null)),
+          for (final c in HistoryCategory.values) _Chip(label: lc.t(c.labelKey), selected: selected == c, dark: dark, onTap: () => onSelected(c)),
         ],
       ),
     );
@@ -155,7 +164,8 @@ class HistoryCategoryChips extends StatelessWidget {
 }
 
 class _Chip extends StatelessWidget {
-  const _Chip({required this.label, required this.selected, required this.onTap});
+  const _Chip({required this.label, required this.selected, required this.onTap, this.dark = false});
+  final bool dark;
   final String label;
   final bool selected;
   final VoidCallback onTap;
@@ -171,8 +181,8 @@ class _Chip extends StatelessWidget {
           duration: const Duration(milliseconds: 200),
           padding: const EdgeInsets.symmetric(horizontal: 18),
           alignment: Alignment.center,
-          decoration: BoxDecoration(color: selected ? kHistoryGreen : Colors.white, borderRadius: BorderRadius.circular(15)),
-          child: Text(label, style: AppTextStyles.dash(size: 11, weight: FontWeight.w700, color: selected ? Colors.white : Colors.black)),
+          decoration: BoxDecoration(color: selected ? kHistoryGreen : (dark ? kHistoryDarkField : Colors.white), borderRadius: BorderRadius.circular(15)),
+          child: Text(label, style: AppTextStyles.dash(size: 11, weight: FontWeight.w700, color: dark ? (selected ? Colors.black : Colors.white) : (selected ? Colors.white : Colors.black))),
         ),
       ),
     );
@@ -181,7 +191,8 @@ class _Chip extends StatelessWidget {
 
 /// Satu baris benda: foto, nama, kategori + tahun, ikon simpan, dan panah ke detail.
 class HistoryRow extends StatelessWidget {
-  const HistoryRow({super.key, required this.item, required this.saved, required this.lc, required this.onSave, required this.onOpen});
+  const HistoryRow({super.key, required this.item, required this.saved, required this.lc, required this.onSave, required this.onOpen, this.dark = false});
+  final bool dark;
   final HistoryItem item;
   final bool saved;
   final AppLocalizer lc;
@@ -208,7 +219,7 @@ class HistoryRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(item.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTextStyles.dash(size: 12, weight: FontWeight.w700)),
+                  Text(item.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTextStyles.dash(size: 12, weight: FontWeight.w700, color: dark ? Colors.white : Colors.black)),
                   const SizedBox(height: 6),
                   Text(historySubtitle(item, lc), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTextStyles.dash(size: 11, weight: FontWeight.w500, color: kHistorySubGrey)),
                 ],
@@ -219,14 +230,14 @@ class HistoryRow extends StatelessWidget {
               onTap: onSave,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                child: Icon(saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, size: 22, color: Colors.black),
+                child: Icon(saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, size: 22, color: dark ? Colors.white : Colors.black),
               ),
             ),
             Container(
               width: 26,
               height: 26,
-              decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-              child: const Icon(Icons.chevron_right_rounded, size: 20, color: Colors.black),
+              decoration: BoxDecoration(color: dark ? kHistoryDarkField : Colors.white, shape: BoxShape.circle),
+              child: Icon(Icons.chevron_right_rounded, size: 20, color: dark ? Colors.white : Colors.black),
             ),
           ],
         ),
@@ -237,7 +248,8 @@ class HistoryRow extends StatelessWidget {
 
 /// Tampilan kosong. [noMatch] false = belum ada koleksi (teks saja); true = tidak ada yang cocok (ikon cari + teks).
 class HistoryEmptyState extends StatelessWidget {
-  const HistoryEmptyState({super.key, required this.message, this.noMatch = false});
+  const HistoryEmptyState({super.key, required this.message, this.noMatch = false, this.dark = false});
+  final bool dark;
   final String message;
   final bool noMatch;
 
@@ -250,10 +262,10 @@ class HistoryEmptyState extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (noMatch) ...[
-              const Icon(Icons.search_rounded, size: 96, color: Colors.black),
+              Icon(Icons.search_rounded, size: 96, color: dark ? Colors.white : Colors.black),
               const SizedBox(height: 36),
             ],
-            Text(message, textAlign: TextAlign.center, style: AppTextStyles.dash(size: 15, weight: FontWeight.w500, height: 1.35)),
+            Text(message, textAlign: TextAlign.center, style: AppTextStyles.dash(size: 15, weight: FontWeight.w500, color: dark ? Colors.white : Colors.black, height: 1.35)),
           ],
         ),
       ),
@@ -281,6 +293,11 @@ class HistoryBrowseView extends StatelessWidget {
     required this.onOpen,
     required this.onRefresh,
     this.trailing,
+    this.dark = false,
+    this.emptyTitle,
+    this.emptySub = '',
+    this.emptyButtonLabel,
+    this.onEmptyButton,
   });
 
   final AppLocalizer lc;
@@ -303,6 +320,17 @@ class HistoryBrowseView extends StatelessWidget {
   /// Tombol di kanan pencarian (Koleksi Tersimpan); null = pencarian selebar layar.
   final Widget? trailing;
 
+  /// true = latar HITAM (halaman Koleksi) supaya beda dari Lihat Sejarah.
+  final bool dark;
+
+  /// Pesan saat benar-benar belum ada benda (judul, keterangan, dan tombol opsional). Null = teks bawaan.
+  final String? emptyTitle;
+  final String emptySub;
+  final String? emptyButtonLabel;
+  final VoidCallback? onEmptyButton;
+
+  Color get _bg => dark ? Colors.black : kHistoryBg;
+
   /// Pudar ("awan") di atas dan di bawah daftar: baris yang terpotong tampak memudar, tidak terpotong kasar.
   Widget _fade({required bool top}) => Positioned(
         left: 0,
@@ -316,7 +344,7 @@ class HistoryBrowseView extends StatelessWidget {
               gradient: LinearGradient(
                 begin: top ? Alignment.topCenter : Alignment.bottomCenter,
                 end: top ? Alignment.bottomCenter : Alignment.topCenter,
-                colors: [kHistoryBg.withValues(alpha: 0.96), kHistoryBg.withValues(alpha: 0)],
+                colors: [_bg.withValues(alpha: 0.96), _bg.withValues(alpha: 0)],
               ),
             ),
           ),
@@ -333,7 +361,7 @@ class HistoryBrowseView extends StatelessWidget {
         child: SizedBox(
           width: 26,
           height: 26,
-          child: CircularProgressIndicator(strokeWidth: 2.6, color: Colors.black87, value: spinning ? null : progress),
+          child: CircularProgressIndicator(strokeWidth: 2.6, color: dark ? Colors.white : Colors.black87, value: spinning ? null : progress),
         ),
       ),
     );
@@ -345,8 +373,8 @@ class HistoryBrowseView extends StatelessWidget {
     final total = state.totalPages;
     final items = state.pageItems;
 
-    return Scaffold(
-      backgroundColor: kHistoryBg,
+    final scaffold = Scaffold(
+      backgroundColor: _bg,
       body: SafeArea(
         child: Column(
           children: [
@@ -362,13 +390,13 @@ class HistoryBrowseView extends StatelessWidget {
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
                         onTap: onBack,
-                        child: const Padding(
-                          padding: EdgeInsets.only(right: 16, top: 8, bottom: 8),
-                          child: Icon(Icons.arrow_back_ios_new_rounded, size: 22, color: Colors.black),
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 16, top: 8, bottom: 8),
+                          child: Icon(Icons.arrow_back_ios_new_rounded, size: 22, color: dark ? Colors.white : Colors.black),
                         ),
                       ),
                     ),
-                    Text(title, style: AppTextStyles.dash(size: 24, weight: FontWeight.w800)),
+                    Text(title, style: AppTextStyles.dash(size: 24, weight: FontWeight.w800, color: dark ? Colors.white : Colors.black)),
                   ],
                 ),
               ),
@@ -383,6 +411,7 @@ class HistoryBrowseView extends StatelessWidget {
                       controller: controller,
                       hint: searchHint,
                       showClear: state.query.isNotEmpty,
+                      dark: dark,
                       onChanged: onSearch,
                       onClear: () {
                         controller.clear();
@@ -395,7 +424,7 @@ class HistoryBrowseView extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 22),
-            HistoryCategoryChips(lc: lc, selected: state.category, onSelected: onCategory),
+            HistoryCategoryChips(lc: lc, selected: state.category, onSelected: onCategory, dark: dark),
             const SizedBox(height: 8),
             Expanded(
               child: Stack(
@@ -416,13 +445,23 @@ class HistoryBrowseView extends StatelessWidget {
                           builder: _refreshIndicator,
                         ),
                         if (state.isLoading || state.isRefreshing)
-                          const SliverToBoxAdapter(child: HistorySkeletonList())
+                          SliverToBoxAdapter(child: HistorySkeletonList(dark: dark))
                         else if (items.isEmpty)
                           SliverFillRemaining(
                             hasScrollBody: false,
+                            // Pesan statis (tanpa animasi) setelah animasi berkilau selesai.
+                            // "Gagal terhubung" hanya bila pemuatan dari server benar-benar gagal (state.loadFailed).
                             child: state.source.isEmpty
-                                ? HistoryEmptyState(message: lc.t('hist_empty_all'))
-                                : HistoryEmptyState(message: lc.t('hist_no_match'), noMatch: true),
+                                ? (state.loadFailed
+                                    ? StateMessage(title: rv2(lc, 'rv2_conn_title'), subtitle: rv2(lc, 'rv2_conn_sub'), dark: dark)
+                                    : StateMessage(
+                                        title: emptyTitle ?? lc.t('hist_empty_all'),
+                                        subtitle: emptySub,
+                                        buttonLabel: emptyButtonLabel,
+                                        onButton: onEmptyButton,
+                                        dark: dark,
+                                      ))
+                                : HistoryEmptyState(message: lc.t('hist_no_match'), noMatch: true, dark: dark),
                           )
                         else
                           SliverPadding(
@@ -432,6 +471,7 @@ class HistoryBrowseView extends StatelessWidget {
                                 (_, i) {
                                   final item = items[i];
                                   return HistoryRow(
+                                    dark: dark,
                                     item: item,
                                     saved: savedIds.contains(item.id),
                                     lc: lc,
@@ -454,11 +494,13 @@ class HistoryBrowseView extends StatelessWidget {
             if (!keyboardOpen)
               Padding(
                 padding: const EdgeInsets.fromLTRB(30, 4, 30, 26),
-                child: PagerBar(page: state.currentPage, total: total, onPage: onPage, emptyLabel: '1'),
+                child: PagerBar(page: state.currentPage, total: total, onPage: onPage, emptyLabel: '1', dark: dark),
               ),
           ],
         ),
       ),
     );
+    // Latar hitam: ikon status bar dibuat terang supaya terlihat.
+    return dark ? AnnotatedRegion<SystemUiOverlayStyle>(value: SystemUiOverlayStyle.light, child: scaffold) : scaffold;
   }
 }

@@ -14,6 +14,7 @@ class BrowseState {
     this.category,
     this.refreshCount = 0,
     this.isRefreshing = false,
+    this.loadFailed = false,
   });
 
   /// Jumlah benda per halaman (angka 1 2 3 ... di bawah).
@@ -33,6 +34,9 @@ class BrowseState {
 
   /// true selama tarik-untuk-muat-ulang berjalan: baris benda diganti kerangka abu-abu berkilau.
   final bool isRefreshing;
+
+  /// true bila pemuatan terakhir GAGAL terhubung ke server (bukan sekadar daftar kosong).
+  final bool loadFailed;
 
   List<HistoryItem> get filtered => const FilterHistoryItems()(source, query: query, category: category);
 
@@ -56,6 +60,7 @@ class BrowseState {
     bool clearCategory = false,
     int? refreshCount,
     bool? isRefreshing,
+    bool? loadFailed,
   }) =>
       BrowseState(
         source: source ?? this.source,
@@ -65,5 +70,6 @@ class BrowseState {
         category: clearCategory ? null : (category ?? this.category),
         refreshCount: refreshCount ?? this.refreshCount,
         isRefreshing: isRefreshing ?? this.isRefreshing,
+        loadFailed: loadFailed ?? this.loadFailed,
       );
 }

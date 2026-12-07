@@ -8,6 +8,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import 'package:museum_brawijaya/core/l10n/app_localizer.dart';
 import 'package:museum_brawijaya/core/l10n/language_provider.dart';
+import 'package:museum_brawijaya/core/l10n/revisi_strings.dart';
 import 'package:museum_brawijaya/core/router/app_router.dart';
 import 'package:museum_brawijaya/core/theme/app_text_styles.dart';
 import 'package:museum_brawijaya/core/utils/formatters.dart';
@@ -17,24 +18,29 @@ import 'package:museum_brawijaya/features/ticket/domain/entities/order.dart';
 import 'package:museum_brawijaya/features/ticket/presentation/controllers/payment_view_model.dart';
 import 'package:museum_brawijaya/features/ticket/presentation/controllers/ticket_activity_view_model.dart';
 import 'package:museum_brawijaya/features/ticket/presentation/pages/ticket_details_page.dart';
-import 'package:museum_brawijaya/features/ticket/presentation/widgets/access_code_dialog.dart';
 
-/// Proses pembayaran (Cash / QR) → layar hijau "berhasil" → Detail Tiket.
+/// Layar status layar penuh yang naik dari bawah: hijau "berhasil" atau merah "dibatalkan".
+enum _PanelKind { success, cancelled }
+
+/// Proses pembayaran (Cash / QR) → layar hijau "berhasil" → Detail Tiket (invoice).
+/// Cancel → layar merah "Pembayaran Dibatalkan" → Detail Tiket (invoice dibatalkan, tanpa kode akses).
 ///
 /// Alur waktu:
 ///  1. Halaman pembayaran tampil sampai pembayaran dianggap berhasil
 ///     (lama tunggu diatur di [paymentWaitSecondsProvider]; user bisa Cancel).
 ///     Untuk QR, hitung mundur kedaluwarsa tetap berjalan sendiri.
-///  2. Layar hijau naik dari bawah ke tengah.
-///  3. Berhenti [holdSeconds] detik di tengah.
-///  4. Layar hijau naik ke atas dan menampilkan Detail Tiket.
+///  2. Layar hijau (atau merah bila Cancel) naik dari bawah ke tengah.
+///  3. Berhenti beberapa detik di tengah ([holdSeconds] untuk berhasil, [cancelHoldSeconds] untuk dibatalkan).
+///  4. Layar naik ke atas dan menampilkan Detail Tiket.
 ///
-/// Tombol kembali (panah / tombol back HP) sebelum pembayaran selesai: langsung ke dashboard dengan
-/// posisi terakhir user (tidak di-reset). Pesanan TIDAK dibatalkan; statusnya tetap "Proses" (pending)
-/// dan bisa dilanjutkan lewat Ticket History. Hanya tombol Cancel yang membatalkan pesanan.
+/// Tombol kembali (panah / tombol back HP):
+///  - sebelum pembayaran selesai: langsung ke dashboard dengan posisi terakhir user (tidak di-reset). Pesanan TIDAK
+///    dibatalkan; statusnya tetap "Proses" (pending) dan bisa dilanjutkan lewat Ticket History.
+///    Hanya tombol Cancel yang membatalkan pesanan.
+///  - di Detail Tiket: ke dashboard (pembayaran berhasil: bila fitur masih terkunci, pop up Kode Akses muncul).
 ///
 /// Penghitung waktu & pencatatan pembayaran ada di [PaymentViewModel];
-/// widget ini hanya mengurus tampilan dan animasi layar hijau.
+/// widget ini hanya mengurus tampilan dan animasi layar status.
 class PaymentPage extends ConsumerStatefulWidget {
   const PaymentPage({super.key, required this.order});
   final Order order;
@@ -45,22 +51,42 @@ class PaymentPage extends ConsumerStatefulWidget {
 
 class _PaymentPageState extends ConsumerState<PaymentPage> with SingleTickerProviderStateMixin {
   static const int holdSeconds = 5; // ← layar hijau berhenti di tengah
+  static const int cancelHoldSeconds = 3; // ← layar merah (dibatalkan) berhenti di tengah
 
   bool _panelVisible = false;
   bool _showDetails = false;
+  bool _cancelling = false; // Cancel sedang diproses (mencegah ketukan ganda)
+  _PanelKind _panelKind = _PanelKind.success;
 
   // 0 = di bawah layar, 1 = menutupi layar (tengah), 2 = di atas layar
   late final AnimationController _panel = AnimationController(vsync: this, lowerBound: 0, upperBound: 2, value: 0);
 
   Order get o => widget.order;
   bool get isQr => o.pay == PayType.qr;
+  bool get _isCancelledView => _panelKind == _PanelKind.cancelled;
 
   PaymentViewModel get _vm => ref.read(paymentViewModelProvider(o).notifier);
+
+  /// Pesanan yang dikirim ke halaman pembuatan memiliki status awal (menunggu). Untuk invoice, statusnya disesuaikan
+  /// dengan hasil akhir: berhasil (paid) atau dibatalkan (cancelled). Isi lainnya sama.
+  Order _forInvoice() => Order(
+        userId: o.userId,
+        typeKey: o.typeKey,
+        count: o.count,
+        pay: o.pay,
+        total: o.total,
+        name: o.name,
+        createdAt: o.createdAt,
+        accessCode: o.accessCode,
+        transactionId: o.transactionId,
+        status: _isCancelledView ? OrderStatus.cancelled : OrderStatus.paid,
+        accessExpiresAt: o.accessExpiresAt,
+      );
 
   @override
   void initState() {
     super.initState();
-    // Muat font judul layar hijau lebih awal: kalau baru dimuat saat animasi mulai, awal gerakannya tersendat.
+    // Muat font judul layar status lebih awal: kalau baru dimuat saat animasi mulai, awal gerakannya tersendat.
     unawaited(GoogleFonts.pendingFonts([GoogleFonts.montserrat(fontSize: 36, fontWeight: FontWeight.w800)]));
     // Dengarkan status pembayaran. Pertama kali dibaca -> ViewModel dibuat & timer mulai.
     // Saat status menjadi LUNAS -> mulai animasi layar hijau.
@@ -75,41 +101,51 @@ class _PaymentPageState extends ConsumerState<PaymentPage> with SingleTickerProv
     super.dispose();
   }
 
-  Future<void> _runSuccess() async {
+  /// Animasi layar status: naik ke tengah, Detail Tiket dipasang di belakangnya, berhenti [hold] detik, lalu naik ke atas.
+  Future<void> _runPanel(_PanelKind kind, int hold) async {
     if (!mounted) return;
-    setState(() => _panelVisible = true);
-    // Beri satu frame untuk menyiapkan layar hijau (tata letak & cat pertama) sebelum geraknya dimulai,
+    setState(() {
+      _panelKind = kind;
+      _panelVisible = true;
+    });
+    // Beri satu frame untuk menyiapkan layar (tata letak & cat pertama) sebelum geraknya dimulai,
     // supaya awal animasi tidak tersendat.
     await WidgetsBinding.instance.endOfFrame;
     if (!mounted) return;
     await _panel.animateTo(1, duration: const Duration(milliseconds: 600), curve: Curves.easeOutCubic);
     if (!mounted) return;
-    setState(() => _showDetails = true); // diganti saat layar tertutup hijau
-    await Future.delayed(const Duration(seconds: holdSeconds));
+    setState(() => _showDetails = true); // diganti saat layar tertutup
+    await Future.delayed(Duration(seconds: hold));
     if (!mounted) return;
     await _panel.animateTo(2, duration: const Duration(milliseconds: 600), curve: Curves.easeInCubic);
     if (!mounted) return;
     setState(() => _panelVisible = false);
-    // Setelah animasi selesai: pop up Kode Akses muncul di atas Detail Tiket (tombol Close menutupnya)
-    await Future.delayed(const Duration(milliseconds: 150));
-    if (!mounted) return;
-    await showAccessCodeDialog(context, o);
   }
 
-  /// Cancel → pesanan dibatalkan (status "Dibatalkan" di server), kembali ke pilihan jenis tiket (halaman Pesanan)
+  /// Pembayaran berhasil. Kode Akses langsung tampil di invoice (dengan ikon salin), jadi tidak ada pop up kode lagi.
+  Future<void> _runSuccess() async {
+    if (_cancelling || _panelVisible || _showDetails) return;
+    await _runPanel(_PanelKind.success, holdSeconds);
+  }
+
+  /// Cancel → pesanan dibatalkan (status "Dibatalkan" di server), layar merah "Pembayaran Dibatalkan" naik dari bawah,
+  /// lalu invoice pembayaran dibatalkan (tanpa kode akses). Panah kembali di invoice menuju Dashboard.
   Future<void> _cancel() async {
+    if (_cancelling || _panelVisible || _showDetails) return;
+    setState(() => _cancelling = true);
     await _vm.cancel(); // berhenti hitung waktu + pesanan dibatalkan di server
     if (!mounted) return;
-    context.go(AppRoutes.orders);
+    await _runPanel(_PanelKind.cancelled, cancelHoldSeconds);
   }
 
   void _back() {
-    if (_panelVisible) return; // diblokir saat animasi berhasil
+    if (_panelVisible || _cancelling && !_showDetails) return; // diblokir saat animasi / Cancel diproses
     if (_showDetails) {
-      // Kembali ke dashboard; jika fitur masih terkunci, muncul pop up Kode Akses
+      final success = !_isCancelledView;
       final access = ref.read(accessViewModelProvider.notifier);
       context.go(AppRoutes.dashboard);
-      if (!access.isUnlocked) access.requestGate();
+      // Pembayaran berhasil: bila fitur masih terkunci, muncul pop up Kode Akses
+      if (success && !access.isUnlocked) access.requestGate();
     } else {
       // Belum dibayar: berhenti menghitung waktu, tetapi pesanan dibiarkan "Proses" (pending).
       // go ke dashboard menutup halaman Pesanan / Booking / Payment di atasnya; halaman dashboard yang
@@ -134,15 +170,15 @@ class _PaymentPageState extends ConsumerState<PaymentPage> with SingleTickerProv
         backgroundColor: Colors.white,
         body: Stack(
           children: [
-            if (_showDetails) TicketDetailsPage(order: o, onBack: _back) else _content(lc, vm),
-            // Layar hijau dipasang sejak awal (tersembunyi) supaya tata letaknya sudah siap saat dibutuhkan, dan
+            if (_showDetails) TicketDetailsPage(order: _forInvoice(), onBack: _back) else _content(lc, vm),
+            // Layar status dipasang sejak awal (tersembunyi) supaya tata letaknya sudah siap saat dibutuhkan, dan
             // isinya tidak dibangun ulang setiap frame animasi: hanya posisinya yang bergeser (RepaintBoundary).
             Positioned.fill(
               child: Offstage(
                 offstage: !_panelVisible,
                 child: AnimatedBuilder(
                   animation: _panel,
-                  child: RepaintBoundary(child: _SuccessPanel(lc: lc)),
+                  child: RepaintBoundary(child: _StatusPanel(lc: lc, kind: _panelKind)),
                   builder: (_, child) => FractionalTranslation(translation: Offset(0, 1 - _panel.value), child: child),
                 ),
               ),
@@ -255,25 +291,30 @@ class _PaymentPageState extends ConsumerState<PaymentPage> with SingleTickerProv
   }
 }
 
-/// Layar hijau "Ticket Payment Successful"
-class _SuccessPanel extends StatelessWidget {
-  const _SuccessPanel({required this.lc});
+/// Layar status layar penuh: hijau "Ticket Payment Successful" (ikon tiket) atau merah "Pembayaran Dibatalkan" (ikon silang).
+class _StatusPanel extends StatelessWidget {
+  const _StatusPanel({required this.lc, required this.kind});
   final AppLocalizer lc;
+  final _PanelKind kind;
 
   @override
   Widget build(BuildContext context) {
+    final cancelled = kind == _PanelKind.cancelled;
     return ColoredBox(
-      color: const Color(0xFF2BE000),
+      color: cancelled ? const Color(0xFFFF0000) : const Color(0xFF2BE000),
       child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Transform.rotate(angle: -0.35, child: const Icon(Icons.confirmation_number, size: 170, color: Colors.white)),
+            if (cancelled)
+              const Icon(Icons.close_rounded, size: 170, color: Colors.white)
+            else
+              Transform.rotate(angle: -0.35, child: const Icon(Icons.confirmation_number, size: 170, color: Colors.white)),
             const SizedBox(height: 48),
             SizedBox(
               width: 270,
               child: Text(
-                lc.t('success_title'),
+                cancelled ? rv2(lc, 'rv2_dt_cancel') : lc.t('success_title'),
                 textAlign: TextAlign.center,
                 style: GoogleFonts.montserrat(fontSize: 36, fontWeight: FontWeight.w800, color: Colors.white, height: 1.25),
               ),

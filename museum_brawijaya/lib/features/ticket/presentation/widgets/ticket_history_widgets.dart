@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import 'package:museum_brawijaya/core/l10n/app_localizer.dart';
+import 'package:museum_brawijaya/core/l10n/revisi_strings.dart';
 import 'package:museum_brawijaya/core/theme/app_text_styles.dart';
 import 'package:museum_brawijaya/core/utils/formatters.dart';
+import 'package:museum_brawijaya/core/widgets/state_message.dart';
 import 'package:museum_brawijaya/core/widgets/filter/filter_widgets.dart';
 import 'package:museum_brawijaya/features/ticket/domain/entities/order.dart';
 import 'package:museum_brawijaya/features/ticket/domain/ticket_pricing.dart';
@@ -79,7 +81,8 @@ class TicketHistoryCard extends StatelessWidget {
 }
 
 /// Tampilan kosong. [noOrders] true = akun belum pernah memesan tiket (ada tombol Order);
-/// false = ada pesanan tetapi tidak ada yang cocok dengan filter.
+/// false = ada pesanan tetapi tidak ada yang cocok dengan filter. [failed] = gagal terhubung ke server
+/// (hanya bila benar-benar gagal memuat; lihat TicketHistoryViewModel).
 class TicketHistoryEmptyView extends StatelessWidget {
   const TicketHistoryEmptyView({super.key, required this.lc, required this.noOrders, required this.failed, required this.onOrder});
   final AppLocalizer lc;
@@ -89,33 +92,15 @@ class TicketHistoryEmptyView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String sub = failed ? lc.t('rv_failed') : (noOrders ? lc.t('th_empty_sub') : lc.t('th_no_match'));
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 56),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(lc.t('th_empty_title'), textAlign: TextAlign.center, style: AppTextStyles.dash(size: 20, weight: FontWeight.w700, color: kFilterSpinner, height: 1.25)),
-            const SizedBox(height: 26),
-            Text(sub, textAlign: TextAlign.center, style: AppTextStyles.dash(size: 20, weight: FontWeight.w700, height: 1.3)),
-            if (noOrders && !failed) ...[
-              const SizedBox(height: 26),
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: onOrder,
-                child: Container(
-                  width: 240,
-                  height: 56,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(color: Colors.black, borderRadius: BorderRadius.circular(28)),
-                  child: Text(lc.t('rv_order'), style: AppTextStyles.dash(size: 15, weight: FontWeight.w700, color: Colors.white)),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
+    if (failed) return StateMessage(title: rv2(lc, 'rv2_conn_title'), subtitle: rv2(lc, 'rv2_conn_sub'));
+    if (noOrders) {
+      return StateMessage(
+        title: rv2(lc, 'rv2_th_title'),
+        subtitle: rv2(lc, 'rv2_th_sub'),
+        buttonLabel: lc.t('rv_order'),
+        onButton: onOrder,
+      );
+    }
+    return StateMessage(title: lc.t('th_no_match'));
   }
 }

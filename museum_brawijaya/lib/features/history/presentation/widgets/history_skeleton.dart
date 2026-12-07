@@ -3,16 +3,19 @@ import 'package:flutter/material.dart';
 /// Kerangka baris benda berwarna abu-abu dengan kilau yang bergerak ("glossy"), tampil selama daftar
 /// dimuat ulang. Bentuknya mengikuti HistoryRow: foto, dua baris teks, ikon simpan, dan panah.
 class HistorySkeletonList extends StatefulWidget {
-  const HistorySkeletonList({super.key, this.rows = 8});
+  const HistorySkeletonList({super.key, this.rows = 8, this.dark = false});
   final int rows;
+
+  /// true = untuk latar hitam (Koleksi): kerangka abu-abu gelap.
+  final bool dark;
 
   @override
   State<HistorySkeletonList> createState() => _HistorySkeletonListState();
 }
 
 class _HistorySkeletonListState extends State<HistorySkeletonList> with SingleTickerProviderStateMixin {
-  static const Color _base = Color(0xFFCFCFD3);
-  static const Color _shine = Color(0xFFF6F6F8);
+  Color get _base => widget.dark ? const Color(0xFF26262F) : const Color(0xFFCFCFD3);
+  Color get _shine => widget.dark ? const Color(0xFF3A3A46) : const Color(0xFFF6F6F8);
 
   late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))..repeat();
 
@@ -56,7 +59,7 @@ class _HistorySkeletonListState extends State<HistorySkeletonList> with SingleTi
           shaderCallback: (rect) => LinearGradient(
             begin: Alignment(-1.6 + 3.2 * t, -0.5),
             end: Alignment(-0.6 + 3.2 * t, 0.5),
-            colors: const [_base, _shine, _base],
+            colors: [_base, _shine, _base],
             stops: const [0.3, 0.5, 0.7],
           ).createShader(rect),
           child: child,

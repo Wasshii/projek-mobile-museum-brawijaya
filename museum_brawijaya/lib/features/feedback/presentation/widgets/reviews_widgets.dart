@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'package:museum_brawijaya/core/l10n/app_localizer.dart';
+import 'package:museum_brawijaya/core/l10n/revisi_strings.dart';
+import 'package:museum_brawijaya/core/widgets/state_message.dart';
 import 'package:museum_brawijaya/core/theme/app_text_styles.dart';
 import 'package:museum_brawijaya/features/feedback/domain/entities/feedback_entry.dart';
 import 'package:museum_brawijaya/features/feedback/presentation/widgets/feedback_widgets.dart';
@@ -68,7 +70,7 @@ class ReviewCard extends StatelessWidget {
 }
 
 /// Tampilan kosong. [noEntries] true = akun ini belum punya ulasan (ada tombol Order);
-/// false = ada ulasan tetapi tidak ada yang cocok dengan filter.
+/// false = ada ulasan tetapi tidak ada yang cocok dengan filter. [failed] = gagal terhubung ke server.
 class ReviewsEmptyView extends StatelessWidget {
   const ReviewsEmptyView({super.key, required this.lc, required this.noEntries, required this.failed, required this.onOrder});
   final AppLocalizer lc;
@@ -78,23 +80,15 @@ class ReviewsEmptyView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String sub = failed ? lc.t('rv_failed') : (noEntries ? lc.t('rv_empty_sub') : lc.t('rv_no_match'));
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 56),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(lc.t('rv_empty_title'), textAlign: TextAlign.center, style: AppTextStyles.dash(size: 20, weight: FontWeight.w700, color: const Color(0xFFC8DC5A), height: 1.25)),
-            const SizedBox(height: 26),
-            Text(sub, textAlign: TextAlign.center, style: AppTextStyles.dash(size: 20, weight: FontWeight.w700, height: 1.3)),
-            if (noEntries && !failed) ...[
-              const SizedBox(height: 26),
-              SizedBox(width: 240, child: FeedbackPillButton(label: lc.t('rv_order'), onTap: onOrder)),
-            ],
-          ],
-        ),
-      ),
-    );
+    if (failed) return StateMessage(title: rv2(lc, 'rv2_conn_title'), subtitle: rv2(lc, 'rv2_conn_sub'));
+    if (noEntries) {
+      return StateMessage(
+        title: rv2(lc, 'rv2_rv_title'),
+        subtitle: rv2(lc, 'rv2_rv_sub'),
+        buttonLabel: lc.t('rv_order'),
+        onButton: onOrder, // ke halaman pemilihan jenis tiket
+      );
+    }
+    return StateMessage(title: lc.t('rv_no_match'));
   }
 }

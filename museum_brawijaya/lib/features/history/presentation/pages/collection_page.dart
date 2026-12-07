@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:museum_brawijaya/core/l10n/language_provider.dart';
+import 'package:museum_brawijaya/core/l10n/revisi_strings.dart';
 import 'package:museum_brawijaya/core/router/app_router.dart';
 import 'package:museum_brawijaya/core/widgets/blur_notice.dart';
 import 'package:museum_brawijaya/features/history/domain/entities/history_item.dart';
@@ -64,6 +65,11 @@ class _CollectionPageState extends ConsumerState<CollectionPage> {
       },
       onSave: _toggleSaved,
       onRefresh: _vm.refresh,
+      dark: true, // latar hitam, beda dari Lihat Sejarah
+      emptyTitle: rv2(lc, 'rv2_col_title'),
+      emptySub: rv2(lc, 'rv2_col_sub'),
+      emptyButtonLabel: rv2(lc, 'rv2_col_btn'),
+      onEmptyButton: () => context.go(AppRoutes.history), // ke halaman Lihat Sejarah
       onOpen: (item) => context.push(AppRoutes.collectionDetail, extra: item),
     );
   }

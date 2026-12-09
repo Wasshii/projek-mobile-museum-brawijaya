@@ -4,7 +4,6 @@
     <!-- Izin menampilkan notifikasi (Android 13+) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
-        android:usesCleartextTraffic="true"
         android:label="museum_brawijaya"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

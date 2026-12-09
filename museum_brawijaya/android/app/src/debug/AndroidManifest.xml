@@ -4,4 +4,6 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Hanya build debug: boleh HTTP ke server lokal (http://10.0.2.2:5000). Rilis wajib HTTPS (Railway). -->
+    <application android:usesCleartextTraffic="true"/>
 </manifest>

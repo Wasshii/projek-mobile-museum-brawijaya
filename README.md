@@ -172,4 +172,4 @@ Pengembangan dikerjakan oleh dua anggota kelas T3E.
 
 **Fernanda Ichiro Gastiadirrijal Setiawan (NIM 2531407111043)** merancang arsitektur aplikasi serta konfigurasi Riverpod dan go_router. Ia mengimplementasikan seluruh antarmuka dan lokalisasi dua bahasa, membangun logika bisnis, state management, dan integrasi REST API untuk fitur utama (autentikasi dan keamanan akun, pemesanan tiket dan pembayaran, riwayat tiket, koleksi sejarah, ulasan, chatbot AI, dan notifikasi push FCM), serta menyusun pengujian otomatis.
 
-**Dwi Kurniawan (NIM 2531407111033)** melakukan evaluasi tampilan (UI/UX review) untuk memastikan kesesuaian desain, tata letak, dan kenyamanan penggunaan di berbagai ukuran layar, serta pengujian fungsional (quality assurance atau manual testing) pada seluruh alur fitur untuk menemukan bug dan kendala sebelum rilis.
+**Dwi Kurniawan (NIM 2531407111033)** melakukan testing aplikasi untuk memastikan flow apliaksi sesuai dengan flow yang sudah kita diskusikan.
